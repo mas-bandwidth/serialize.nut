@@ -16,14 +16,15 @@ local bitlen64 = require("serialize_bits").bitlen64;
 
 local INT_MAX = 2147483647;
 
-// the five bounded tiers [min, max] (STANDARD.md int_relative); a difference past
-// the last falls back to the absolute 32-bit tier
+// the five bounded tiers [min, max] (STANDARD.md int_relative), holding exactly
+// 2^2, 2^4, 2^8, 2^12 and 2^16 values (format 2.1); a difference past the last
+// falls back to the absolute 32-bit tier
 local TIERS = [
-  { min = 2,   max = 6 },
-  { min = 7,   max = 23 },
-  { min = 24,  max = 280 },
-  { min = 281, max = 4377 },
-  { min = 4378, max = 69914 },
+  { min = 2,   max = 5 },
+  { min = 6,   max = 21 },
+  { min = 22,  max = 277 },
+  { min = 278, max = 4373 },
+  { min = 4374, max = 69909 },
 ];
 
 // BitsRequired(min, max): ceil(log2(max - min + 1)), the payload width of a ranged
@@ -106,7 +107,8 @@ read.serializeIntRelative <- function(s, previous, h) {
       local pb = bitsRequired(TIERS[i].min, TIERS[i].max);
       if (!s._room(pb)) return false;
       local off = s._take(pb);
-      if (off > TIERS[i].max - TIERS[i].min) return s._fail(SerializeError.ValueOutOfRange);
+      // no payload is refused for its own value; only the reconstruction is
+      // judged (STANDARD.md int_relative)
       local c = previous + TIERS[i].min + off;
       if (c > INT_MAX || c <= previous) return s._fail(SerializeError.ValueOutOfRange);
       h.value = c;
@@ -116,7 +118,7 @@ read.serializeIntRelative <- function(s, previous, h) {
   if (!s._room(32)) return false;
   local v = s._take(32);
   // the domain and ordering rule first (value_out_of_range), then the canonical
-  // tier: an absolute current no more than 69914 above previous has a bounded
+  // tier: an absolute current no more than 69909 above previous has a bounded
   // encoding, so this one is a second encoding of it (non_canonical). v is the
   // 32 raw bits in a 64-bit SQInteger, so the difference cannot wrap.
   if (v > INT_MAX || v <= previous) return s._fail(SerializeError.ValueOutOfRange);

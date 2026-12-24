@@ -11,26 +11,28 @@ already decides.
 
 | what | pin |
 |---|---|
-| the reference | `mas-bandwidth/serialize.go` tag `v2.1.1` (`97c6825383cffe9f43af64526dea4e0ef10d1662`, module `github.com/mas-bandwidth/serialize.go/v2`), read, never imported by the library (the fuzz differential imports it) |
+| the reference | `mas-bandwidth/serialize.go` tag `v2.2.0` (module `github.com/mas-bandwidth/serialize.go/v2`), read, never imported by the library (the fuzz differential imports it) |
 | the closest worked example | `mas-bandwidth/serialize.js` main at `ff765a1a89a89dc3f6e818e553baabf189241b4e` (`src/index.js`, `src/streams.js`), read, never imported |
-| the wire's authority | `STANDARD.md`, `IMPLEMENTING.md`, `conformance/*.txt` and `conformance-controls/`, vendored VERBATIM from `mas-bandwidth/serialize` tag `v2.1.4` (`65e43ca1fef11362300f2ca569a7177c2718f20a`: format 2.0 unchanged; standard 2.1 adds the `rejected` refusal reason, the `reject` step and the U1-U16 rules of IMPLEMENTING.md, 2.1.1 the U3, U6, U9 and U15 rulings, and 2.1.4 the U7, U11 and U16 statements; the corpus is unchanged since v2.1.0; `tools/revendor.sh <tag>` re-vendors them) |
+| the wire's authority | `STANDARD.md`, `IMPLEMENTING.md`, `conformance/*.txt` and `conformance-controls/`, vendored VERBATIM from `mas-bandwidth/serialize` commit `0ecb1471b012cd55120243ea31bb47b68393d73c` (library release `v2.3.0`: format 2.1, whose int_relative bounded tiers hold exactly 4, 16, 256, 4096 and 65536 values; since library release v2.1.0 it carries the `rejected` refusal reason, the `reject` step and the U1-U16 rules of IMPLEMENTING.md, 2.1.1 the U3, U6, U9 and U15 rulings, and 2.1.4 the U7, U11 and U16 statements; `tools/revendor.sh <commit>` re-vendors them) |
 | the number, byte, float32 and loading rules | `mas-bandwidth/schema` `docs/PORT-SQUIRREL.md` at `f676cb9adc8a653abcdce38034e99ec3c3aad6b8`, restated in (c) to (f) with no change of substance |
 | the interpreter | Squirrel 3.2, built `sq64` with `-DSQUSEDOUBLE` (`make dist-squirrel`) |
 
 **The vendored copies are the reference's copies.** `diff -r` of this
 repository's `STANDARD.md`, `IMPLEMENTING.md`, `conformance/` and
-`conformance-controls/` against serialize v2.1.4's is empty (the corpus job in
+`conformance-controls/` against that commit's is empty (the corpus job in
 CI holds them to it), so the Go oracle and this port read the same 18 vector
 files and the same standard, byte for byte.
 
-**Format 2.0** (STANDARD.md, Format version): the wire carries only integers
+**Format 2.1** (STANDARD.md, Format version): the wire carries only integers
 and bytes, and every value has exactly one encoding. Against format 1.1 this
 port: refuses for one of nine named reasons (a, `rejected` since standard 2.1); carries finite floats and
 doubles only (e); refuses a compressed float decode that is not finite (e);
 refuses the int_relative absolute tier carrying a bounded difference; refuses a
 string's zero byte before its encoding, each for its own reason; has
 `serializeEnd` (a), which a packet reader calls after its top-level object; and
-has no wstring.
+has no wstring. Format 2.1 then changed int_relative only, one bit less in each
+bounded tier, so a 2.0 endpoint and a 2.1 endpoint misread each other's
+int_relative.
 
 Squirrel is a sibling of the Luau and Lua ports and of schema's Squirrel leg:
 schema's Squirrel type wire calls this library instead of a private bit reader
@@ -498,7 +500,7 @@ serialize.go v2.0.0 returns them, and raised on declarations: two mechanisms,
 which U9 does not allow.)
 
 **The writer is STRICT**: for every program it accepts, exactly serialize.go
-v2.1.1's bytes (the fuzz differential holds it). Where serialize.go v2.1.1
+v2.2.0's bytes (the fuzz differential holds it). Where serialize.go v2.2.0
 panics on its room check (`serialize: bit writer overflow`) for a buffer that
 runs out, this writer traps at the same operation; the differential's
 short-buffer check requires that step to agree.
@@ -522,7 +524,7 @@ consumes those bits: an accepted end leaves the stream at exactly `8 * bytes`
 bits. A string's zero byte is refused as `EmbeddedNul` before its encoding is
 validated (`InvalidUtf8`); the int_relative absolute tier refuses a current
 outside the domain or not above previous as `ValueOutOfRange`, and then one no
-more than 69914 above previous as `NonCanonical`, the difference formed in 64
+more than 69909 above previous as `NonCanonical`, the difference formed in 64
 bits so it cannot wrap.
 
 **Security trumps.** Every refusal STANDARD.md (Reader Obligations, and each

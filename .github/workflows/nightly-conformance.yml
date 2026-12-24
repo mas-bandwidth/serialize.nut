@@ -2,7 +2,7 @@
 # reference's CURRENT corpus.
 #
 # ci.yml holds the vendored conformance/ and conformance-controls/ to the
-# pinned release (v2.1.4), deliberately: an upstream merge mid-day must not
+# pinned commit, deliberately: an upstream merge mid-day must not
 # change what a commit's CI proves. That leaves one gap, and this job closes
 # it: nothing checked this port against mas-bandwidth/serialize main as it is
 # tonight. So every night this job
@@ -26,8 +26,7 @@
 # at the copy. Nothing broken is ever committed.
 #
 # Scheduled and dispatched only, never on push or pull_request, so the
-# one-minute CI rule is untouched. It runs on the org fleet, never GitHub's
-# hosted machines; the interpreter pin stays in the Makefile (make
+# one-minute CI rule is untouched. The interpreter pin stays in the Makefile (make
 # dist-squirrel), as in ci.yml.
 
 name: nightly-conformance
@@ -45,10 +44,7 @@ on:
 jobs:
   conformance:
     name: conformance against mas-bandwidth/serialize main
-    # THE FORK GUARD, as every job in ci.yml carries it (this job never runs
-    # on a pull request, but the guard is the rule for the fleet's runners).
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, Linux, X64, nightly]
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7
