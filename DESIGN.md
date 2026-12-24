@@ -424,8 +424,9 @@ module loader: a script reaches another file only through `dofile` and
 registers it in C. So the one resolver is the loader in `serialize.nut`:
 
 - it resolves a name to `<dir>/<name>.nut`, where `dir` is the entry's own
-  directory (from `getstackinfos(1).src`), never the working directory and
-  never a list of places;
+  directory (from `getstackinfos(1).src`), never a list of places. A path
+  without a separator, `dofile("serialize.nut")`, was opened in the working
+  directory, so there the two are the same;
 - it refuses, by name, any name that is not a basename of letters, digits and
   underscores, so no `..`, no `/`, no absolute path reaches `loadfile`;
 - a module is a script that receives its exports table as `vargv[0]` and the

@@ -1,4 +1,4 @@
-// serialize.nut v2.2.0: a bitpacking serializer for Squirrel, one of the
+// serialize.nut v2.2.1: a bitpacking serializer for Squirrel, one of the
 // serialize family (C, C++, C#, Dart, Elixir, Go, Java, JavaScript, Rust, ...),
 // which all speak one wire: the same values produce the same bytes in every
 // one. STANDARD.md (vendored verbatim from mas-bandwidth/serialize v2.3.0) is the
@@ -37,10 +37,9 @@ while ((at = src.find("/", cut + 1)) != null) cut = at;
 local slash = -1;
 while ((at = src.find("\\", slash + 1)) != null) slash = at;
 if (slash > cut) cut = slash;
-if (cut < 0) {
-  throw "serialize: the entry path " + src + " has no directory separator; the loader resolves modules beside the entry (DESIGN.md (f))";
-}
-local dir = src.slice(0, cut);
+// A path without a separator, as in dofile("serialize.nut"), was opened in the
+// working directory, so that is this file's directory.
+local dir = cut < 0 ? "." : src.slice(0, cut);
 
 local isName = function(name) {
   if (typeof name != "string" || name.len() == 0) return false;
@@ -190,6 +189,6 @@ local api = {
 // The port's own release, reachable as api.version. The delegate keeps it
 // beside the reference operations rather than inside the closed U15 export
 // list.
-api.setdelegate({ version = "v2.2.0" });
+api.setdelegate({ version = "v2.2.1" });
 
 return api;

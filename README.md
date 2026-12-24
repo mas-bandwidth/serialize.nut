@@ -1,6 +1,6 @@
 # serialize.nut
 
-A simple bitpacking serializer for Squirrel, wire compatible with the C++ [serialize](https://github.com/mas-bandwidth/serialize) library and [serialize.go](https://github.com/mas-bandwidth/serialize.go): the same values produce the same bytes. This port is serialize.nut v2.2.0 (`serialize.version`).
+A simple bitpacking serializer for Squirrel, wire compatible with the C++ [serialize](https://github.com/mas-bandwidth/serialize) library and [serialize.go](https://github.com/mas-bandwidth/serialize.go): the same values produce the same bytes. This port is serialize.nut v2.2.1 (`serialize.version`).
 
 If you would rather not write serialize functions by hand, [Schema](https://github.com/mas-bandwidth/schema) generates them for Squirrel and many other languages from one definition of your data. The packet code it generates for Squirrel reads and writes through this library's streams.
 
