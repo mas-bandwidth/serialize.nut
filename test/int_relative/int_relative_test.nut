@@ -1,6 +1,6 @@
 // TestSerializeIntRelative: the int_relative family (serialize-squirrel-int-relative).
 // It runs every record of conformance/int_relative.txt as the runner must — the domain
-// and ordering refusals, each bounded tier's payload range, the absolute tier's unsigned
+// and ordering refusals, each bounded tier's edges, the absolute tier's unsigned
 // 32 bits, and reading past the end — printing the record count and failing unless it
 // equals the file's count, plus serialize.go's TestIntRelativeValidation cases. A test
 // throws to fail.
@@ -195,7 +195,7 @@ function TestSerializeIntRelative() {
   }
 
   // THE CANONICAL TIER (format 2.0, STANDARD.md int_relative): the absolute
-  // tier carrying a current no more than 69914 above previous is a second
+  // tier carrying a current no more than 69909 above previous is a second
   // encoding of a value a bounded tier carries, refused as non_canonical; one
   // more is the first difference the absolute tier owns. The domain and order
   // come first (value_out_of_range), and the difference is formed in 64 bits,
@@ -213,14 +213,14 @@ function TestSerializeIntRelative() {
       local ok = rs.serializeIntRelative(previous, h);
       return { ok = ok, error = rs.error(), value = h.value };
     };
-    foreach (diff in [1, 2, 6, 7, 69913, 69914]) {
+    foreach (diff in [1, 2, 5, 6, 21, 22, 277, 278, 4373, 4374, 69908, 69909]) {
       local r = absolute(1000, 1000 + diff);
       check(!r.ok && r.error == serialize.SerializeError.NonCanonical && r.value == -1,
         "an absolute difference of " + diff + " was " + (r.ok ? "accepted" : "refused as " + r.error));
     }
-    local first = absolute(1000, 1000 + 69915);
-    check(first.ok && first.value == 1000 + 69915, "the first absolute difference, 69915, was refused as " + first.error);
-    local top = absolute(2147483647 - 69915, 2147483647);
+    local first = absolute(1000, 1000 + 69910);
+    check(first.ok && first.value == 1000 + 69910, "the first absolute difference, 69910, was refused as " + first.error);
+    local top = absolute(2147483647 - 69910, 2147483647);
     check(top.ok && top.value == 2147483647, "the domain maximum from the last tier boundary was refused as " + top.error);
     local past = absolute(2147483647 - 5, 0x80000001);
     check(!past.ok && past.error == serialize.SerializeError.ValueOutOfRange,
@@ -256,4 +256,33 @@ function TestSerializeIntRelative() {
     raises(function() { serialize.MeasureStream().serializeIntRelative(-1, v); },
       "serialize: int relative previous must be in [0,2147483647]", "measure previous outside the domain");
   }
+}
+
+// STANDARD.md int_relative: each bounded tier holds exactly a power of two
+// values, so its payload wastes no bit. Every difference up to the first
+// absolute one costs exactly its tier's width, on the write and on the measure,
+// and round trips. One value too many in a tier costs that tier a bit (format
+// 2.0 did, in all five) and one too few moves its neighbour: either is red here.
+function TestIntRelativeTiers() {
+  local serialize = dofile(::SERIALIZE_ROOT + "/src/serialize.nut", true);
+  local tiers = [[1, 1], [5, 4], [21, 7], [277, 12], [4373, 17], [69909, 22], [69910, 38]];
+  local previous = 1000;
+  local tier = 0;
+  for (local diff = 1; diff <= 69910; diff++) {
+    if (diff > tiers[tier][0]) tier++;
+    local bits = tiers[tier][1];
+    local current = previous + diff;
+    local ws = serialize.WriteStream(blob(8));
+    if (!ws.serializeIntRelative(previous, { value = current }) || ws.bitsProcessed() != bits)
+      check(false, "difference " + diff + " wrote " + ws.bitsProcessed() + " bits, want " + bits);
+    ws.flush();
+    local ms = serialize.MeasureStream();
+    if (!ms.serializeIntRelative(previous, { value = current }) || ms.bitsProcessed() != bits)
+      check(false, "difference " + diff + " measured " + ms.bitsProcessed() + " bits, want " + bits);
+    local rs = serialize.ReadStream(ws.data());
+    local h = { value = 0 };
+    if (!rs.serializeIntRelative(previous, h) || h.value != current || rs.bitsProcessed() != bits || !rs.serializeEnd())
+      check(false, "difference " + diff + " does not round trip: " + rs.error());
+  }
+  check(tier == tiers.len() - 1, "the walk ended in tier " + tier);
 }

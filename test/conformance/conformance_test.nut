@@ -879,6 +879,8 @@ local patchBlob = function(b, needle, patch, what) {
 // rule at several sites (the align padding of align, bytes and string; the
 // ranged int of int, the int_relative payloads and the string length), the
 // control deletes it at every site, as the reference's one shared function.
+// The int_relative payloads have no range rule since format 2.1: their tiers
+// hold exactly a power of two values.
 local CONTROLS = [
   { rule = "align-padding", patches = [
     { file = "serialize_bits.nut", needle = "if (s._take(n) != 0) return s._fail(Err.NonzeroPadding);", patch = "s._take(n); // NEGATIVE CONTROL" },
@@ -891,7 +893,6 @@ local CONTROLS = [
   ] },
   { rule = "ranged-range", patches = [
     { file = "serialize_int.nut", needle = "if (unsigned > ((max - min) & 0xFFFFFFFF)) return s._fail(SerializeError.ValueOutOfRange);", patch = "// NEGATIVE CONTROL" },
-    { file = "serialize_int_relative.nut", needle = "if (off > TIERS[i].max - TIERS[i].min) return s._fail(SerializeError.ValueOutOfRange);", patch = "// NEGATIVE CONTROL" },
     { file = "serialize_bytes.nut", needle = "  if (offset > max - min) {\n    s._fail(E.ValueOutOfRange);\n    return { ok = false };\n  }\n", patch = "  // NEGATIVE CONTROL\n" },
   ] },
   { rule = "fixed-degenerate-terminal", patches = [

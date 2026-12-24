@@ -1,7 +1,7 @@
 // TestDifferentialAgainstSerializeGo: serialize-squirrel-fuzz-differential.
 //
 // A fuzz differential of the Squirrel port against its reference,
-// github.com/mas-bandwidth/serialize.go/v2 v2.1.1 (DESIGN.md, Pins), format 2.0.
+// github.com/mas-bandwidth/serialize.go/v2 v2.2.0 (DESIGN.md, Pins), format 2.1.
 // From a FIXED seed (math/rand/v2 PCG with constant seeds; no clock) it
 // generates 2000 random programs, each a sequence of 1 to 24 operations drawn
 // from every operation serialize.go has, with values in range (finite floats
@@ -497,7 +497,7 @@ func (g *gen) leaf(kind string) step {
 		s.u = rawMin.Add(g.u128LE(rawRange))
 	case "int_relative":
 		s.prev = int32(g.pick64(0, math.MaxInt32-1))
-		buckets := [][2]int64{{1, 1}, {2, 6}, {7, 23}, {24, 280}, {281, 4377}, {4378, 69914}, {69915, math.MaxInt32}}
+		buckets := [][2]int64{{1, 1}, {2, 5}, {6, 21}, {22, 277}, {278, 4373}, {4374, 69909}, {69910, math.MaxInt32}}
 		bk := buckets[g.r.IntN(len(buckets))]
 		d := g.pick64(bk[0], bk[1])
 		if int64(s.prev)+d > math.MaxInt32 {
@@ -1359,7 +1359,7 @@ func mutate(g *gen, b []byte) ([]byte, string) {
 }
 
 // TestDifferentialStringConversion verifies differential agreement between
-// serialize.go v2.1.1 and the Squirrel port across string conversion cases:
+// serialize.go v2.2.0 and the Squirrel port across string conversion cases:
 // empty, ASCII across 4-byte leaf and midpoint split boundaries, multibyte and
 // high-bit UTF-8 straddling split boundaries, UTF-8 BOM, Unicode noncharacters,
 // maximum agreed length (bufferSize - 1), truncation, and invalid NUL/UTF-8

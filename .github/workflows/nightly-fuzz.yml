@@ -1,5 +1,5 @@
 # serialize.nut: the nightly extended fuzz, the functional tier's long run of
-# the differential against serialize.go v2.1.1 (fuzz/differential_test.go).
+# the differential against serialize.go v2.2.0 (fuzz/differential_test.go).
 #
 # ci.yml runs the differential per push as a gate: one round of 2000 programs
 # from the FIXED seed, so a commit's CI is cheap and repeatable. That leaves
@@ -18,8 +18,7 @@
 #      and the full log.
 #
 # Scheduled and dispatched only, never on push or pull_request, so the
-# one-minute CI rule is untouched. It runs on the org fleet's nightly runners,
-# never GitHub's hosted machines, as nightly-conformance.yml does; the
+# one-minute CI rule is untouched. The
 # interpreter pin stays in the Makefile (make dist-squirrel), as in ci.yml.
 
 name: nightly-fuzz
@@ -37,10 +36,7 @@ on:
 jobs:
   fuzz:
     name: extended differential against serialize.go
-    # THE FORK GUARD, as every job in ci.yml carries it (this job never runs
-    # on a pull request, but the guard is the rule for the fleet's runners).
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, Linux, X64, nightly]
+    runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
       # a scheduled run has no inputs: the default duration

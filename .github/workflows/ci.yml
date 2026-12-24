@@ -6,13 +6,14 @@
 # either the URL or the sha256; the cache key is derived from the pin itself.
 #
 # DESIGN.md's pins table makes STANDARD.md, IMPLEMENTING.md, conformance/ and
-# conformance-controls/ VERBATIM copies of mas-bandwidth/serialize tag v2.1.4
-# (tools/revendor.sh re-vendors them). The corpus job below holds them to that
-# release, never to main: an upstream merge mid-day must not change what a
-# commit's CI proves. Bump the tag family-wide, deliberately.
+# conformance-controls/ VERBATIM copies of mas-bandwidth/serialize at
+# one commit (tools/revendor.sh re-vendors them). The corpus job below holds them
+# to that commit, never to main: an upstream merge mid-day must not change what
+# a commit's CI proves. Bump the pin family-wide, deliberately.
 #
-# The jobs run on this repository's own self-hosted runners (labels fleet,
-# serialize), never GitHub's hosted machines.
+# The jobs run on GitHub's ubuntu-24.04 machines: this repository is public, and
+# self-hosted runners take no job from a public repository. The UBSan leg is a
+# job of its own, beside the tests, so each stays short.
 
 name: ci
 
@@ -24,11 +25,7 @@ on:
 
 jobs:
   test:
-    # THE FORK GUARD: this repository is PUBLIC and these are its own fleet
-    # runners, so a pull request from a fork never reaches them
-    # (tools/checkci/check-ci.sh holds every job to it).
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, Linux, X64, fleet, serialize]
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
 
@@ -57,15 +54,6 @@ jobs:
       - name: Test
         run: make test
 
-      # DESIGN.md (c), "the library never overflows": the same pin built with
-      # -fsanitize=undefined, and every test run on it; a signed overflow or a
-      # lossy shift in the library's arithmetic halts the run (make/ubsan.mk)
-      - name: Build the UBSan interpreter
-        run: make dist-squirrel-ubsan
-
-      - name: Test under UBSan
-        run: make test-ubsan
-
       - name: Go, only when there is fuzz code
         if: ${{ hashFiles('fuzz/go.mod') != '' }}
         uses: actions/setup-go@v5
@@ -83,22 +71,52 @@ jobs:
         if: ${{ hashFiles('fuzz/go.mod') != '' }}
         run: make fuzz-negative-control
 
-  corpus:
-    name: STANDARD.md, IMPLEMENTING.md, conformance/ and conformance-controls/ match the pinned release
-    # THE FORK GUARD: this repository is PUBLIC and these are its own fleet
-    # runners, so a pull request from a fork never reaches them
-    # (tools/checkci/check-ci.sh holds every job to it).
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, Linux, X64, fleet, serialize]
-    env:
-      SERIALIZE_TAG: v2.1.4
+  ubsan:
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
 
-      - name: Clone the reference at the pinned release
-        run: git clone --quiet --depth 1 --branch "$SERIALIZE_TAG" https://github.com/mas-bandwidth/serialize.git "$RUNNER_TEMP/serialize"
+      - name: Read the interpreter pin from the Makefile
+        id: pin
+        run: |
+          sha256=$(sed -n 's/^SQUIRREL_SHA256[[:space:]]*:=[[:space:]]*//p' Makefile | head -n 1)
+          version=$(sed -n 's/^SQUIRREL_VERSION[[:space:]]*:=[[:space:]]*//p' Makefile | head -n 1)
+          test -n "$sha256"
+          test -n "$version"
+          echo "sha256=$sha256" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
-      - name: The vendored standard and corpus are that release's, byte for byte
+      - name: Cache the pinned interpreter build
+        uses: actions/cache@v4
+        with:
+          path: dist
+          key: squirrel-ubsan-${{ steps.pin.outputs.version }}-${{ steps.pin.outputs.sha256 }}-${{ hashFiles('tools/ubsan/build.sh') }}
+
+      # DESIGN.md (c), "the library never overflows": the same pin built with
+      # -fsanitize=undefined, and every test run on it; a signed overflow or a
+      # lossy shift in the library's arithmetic halts the run (make/ubsan.mk)
+      - name: Build the UBSan interpreter
+        run: make dist-squirrel-ubsan
+
+      - name: Test under UBSan
+        run: make test-ubsan
+
+  corpus:
+    name: STANDARD.md, IMPLEMENTING.md, conformance/ and conformance-controls/ match the pinned commit
+    runs-on: ubuntu-24.04
+    env:
+      SERIALIZE_REF: 0ecb1471b012cd55120243ea31bb47b68393d73c   # format 2.1, library release v2.3.0
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch the reference at the pinned commit
+        run: |
+          rm -rf "$RUNNER_TEMP/serialize"
+          git init --quiet "$RUNNER_TEMP/serialize"
+          git -C "$RUNNER_TEMP/serialize" fetch --quiet --depth 1 https://github.com/mas-bandwidth/serialize.git "$SERIALIZE_REF"
+          git -C "$RUNNER_TEMP/serialize" -c advice.detachedHead=false checkout --quiet FETCH_HEAD
+
+      - name: The vendored standard and corpus are that commit's, byte for byte
         run: |
           diff -ru "$RUNNER_TEMP/serialize/conformance" conformance
           diff -ru "$RUNNER_TEMP/serialize/conformance-controls" conformance-controls
