@@ -332,10 +332,10 @@ function TestVersionReferences() {
   local stream = read(root + "/src/serialize_stream.nut");
   local endTest = read(root + "/test/end/end_test.nut");
   local here = read(root + "/test/bitpacker/bitpacker_test.nut");
-  check(serialize.version == "v2.2.0", "the API does not export the port version v2.2.0");
-  check(source.find("v2.2.0") != null, "serialize.nut does not name the port version v2.2.0");
+  check(serialize.version == "v2.2.1", "the API does not export the port version v2.2.1");
+  check(source.find("v2.2.1") != null, "serialize.nut does not name the port version v2.2.1");
   check(source.find("v2.3.0") != null, "serialize.nut does not name the vendored release v2.3.0");
-  check(readme.find("v2.2.0") != null, "README.md does not name the port version v2.2.0");
+  check(readme.find("v2.2.1") != null, "README.md does not name the port version v2.2.1");
   check(readme.find("0ecb1471b012cd55120243ea31bb47b68393d73c") != null, "README.md does not name the vendored commit");
   check(design.find("commit `0ecb1471b012cd55120243ea31bb47b68393d73c`") != null, "DESIGN.md does not name the vendored commit");
   check(design.find("| serialize.go v2.0.0 |") != null, "DESIGN.md does not name the reference pin serialize.go v2.0.0");

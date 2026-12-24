@@ -105,33 +105,30 @@ function TestSmoke() {
   if (failure != null) throw failure;
 
   // THE ENTRY'S DIRECTORY (DESIGN.md (f)): a backslash separator names the
-  // entry's own directory just as a slash does, and an entry whose path has no
-  // separator is refused by name instead of resolving from the working
-  // directory.
+  // entry's own directory just as a slash does, and dofile("serialize.nut")
+  // loads a copy of the library in the working directory (v2.2.0 refused it).
   local entry = readText(root + "/src/serialize.nut");
   local backslash = scratch + "/src\\smoke_backslash_entry.nut";
-  local bare = "smoke_bare_entry.nut";
   writeText(backslash, entry);
-  writeText(bare, entry);
   check(!exists(root + "/src\\smoke_backslash_entry.nut"), "the entry test wrote into the repository root");
   local backslashFn = loadfile(backslash, true);
-  local bareFn = loadfile(bare, true);
   local viaBackslash = null;
   local backslashError = null;
+  local viaBare = null;
   local bareError = null;
   try { viaBackslash = backslashFn(); } catch (e) { backslashError = e; }
-  try { bareFn(); } catch (e) { bareError = e; }
+  check(system("cp '" + root + "/src/'*.nut .") == 0, "could not copy src/ into the working directory");
+  try { viaBare = dofile("serialize.nut", true); } catch (e) { bareError = e; }
+  system("for f in '" + root + "/src/'*.nut; do rm -f \"./${f##*/}\"; done");
   remove(backslash);
-  remove(bare);
   check(system("rm -rf '" + scratch + "'") == 0, "could not remove " + scratch);
   if (backslashError != null) throw backslashError;
   serialize = dofile(root + "/src/serialize.nut", true);
   check(typeof viaBackslash == "table", "a backslash entry returned " + typeof viaBackslash + ", not the API table");
   check(viaBackslash.WriteStream(blob(16)).isWriting(), "a backslash entry's WriteStream direction");
-  check(bareError != null, "a bare entry did not raise");
-  local want = "serialize: the entry path ";
-  check(typeof bareError == "string" && bareError.len() >= want.len() && bareError.slice(0, want.len()) == want,
-    "a bare entry raised " + bareError + ", want " + want);
+  if (bareError != null) throw bareError;
+  check(typeof viaBare == "table", "a bare entry returned " + typeof viaBare + ", not the API table");
+  check(viaBare.WriteStream(blob(16)).isWriting(), "a bare entry's WriteStream direction");
 
   check(typeof serialize == "table", "the entry returned " + typeof serialize + ", not the API table");
   // the loader's directory is internal (IMPLEMENTING.md U15, the export
